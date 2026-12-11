@@ -1,5 +1,5 @@
-const CACHE_NAME = 'plant-classification-v1.0.15';
-const ASSETS = ["./", "./index.html", "./styles.css", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./1-1.png", "./1-2.png", "./2-1.png", "./2-2.png", "./2-3.png", "./3-1.png", "./3-2.png", "./3-3.png", "./4-1.png", "./4-2.png", "./4-3.png", "./5-1.png", "./5-2.png", "./5-3.png"];
+const CACHE_NAME = 'plant-classification-v1.0.16';
+const ASSETS = ["./", "./index.html", "./styles.css", "./home-button.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./1-1.png", "./1-2.png", "./2-1.png", "./2-2.png", "./2-3.png", "./3-1.png", "./3-2.png", "./3-3.png", "./4-1.png", "./4-2.png", "./4-3.png", "./5-1.png", "./5-2.png", "./5-3.png"];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });

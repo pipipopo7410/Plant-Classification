@@ -10,7 +10,7 @@
     <link rel="apple-touch-icon" href="./icon-192.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, shrink-to-fit=no">
     <title>植物｜分類</title>
-    <meta name="app-version" content="1.0.15">
+    <meta name="app-version" content="1.0.16">
     <link rel="stylesheet" href="./styles.css">
     <style>
         /* 定義順時鐘擦除所需的角度變數 */
@@ -155,9 +155,7 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
         #scope-guide{max-width:calc(100% - 12px);white-space:normal;line-height:1.35;padding:7px 12px;box-sizing:border-box}
         #scope-guide > div{display:none}
         #scope-guide{transition:none}
-        .snap-animate{transition:translate .4s ease-out,box-shadow .4s ease!important}
         #scope-title{top:2px;left:5px;padding:2px 7px;line-height:1.2;pointer-events:none}
-        @media(max-width:850px){#sidebar:not(.specimen-expanded){width:clamp(142px,25vw,220px)!important}#card-pool{gap:5px}#card-pool .cursor-grab{font-size:clamp(10px,1.6vw,15px);letter-spacing:0}#nav-tabs-bar .brand small{display:none}}
         @media(max-height:440px){.mode-panel{padding:14px}.mode-panel h2{margin-bottom:10px}.mode-option{padding:10px}#guided-prompt{top:2px;padding:1px 8px}}
         /* v1.0.9：待選集合與引導語跟隨當前空格，原有外框不變。 */
         #guided-bag{right:auto;bottom:auto;box-sizing:border-box;overflow:visible;pointer-events:none}
@@ -752,7 +750,7 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
                 const otherId=baseId===angioId ? flowerId:angioId;
                 const anchor=destinations[angioId];
                 destinations[baseId]={...anchor};
-                destinations[otherId]={x:Math.min(W-cardW-pad,anchor.x+SNAP_OFFSET_X),y:anchor.y+snapY(cardH)};
+                destinations[otherId]={x:Math.min(W-cardW-pad,anchor.x+SNAP_OFFSET_X),y:anchor.y+SNAP_OFFSET_Y};
                 cardDataMap[otherId].width=cardW; cardDataMap[otherId].height=cardH;
                 document.getElementById(otherId).style.width=`${cardW}px`;
                 document.getElementById(otherId).style.height=`${cardH}px`;
@@ -945,6 +943,8 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
         // ===================================
         function startTask2() {
             finishScopeMotion();
+            // Phase 2 uses only original card presentation, independent of phase 1 mode.
+            Object.keys(cardDataMap).forEach(id=>{const el=document.getElementById(id);if(el){el.style.fontSize='';el.style.letterSpacing='';el.classList.remove('guided-locked','guided-pool-card','guided-flight','guide-enter');}});
             isTask2Active = true;
             document.getElementById('btn-start-task2').classList.add('hidden');
             document.getElementById('scope-guide').classList.add('hidden');
@@ -1361,5 +1361,6 @@ function appendGuidedPendingLine(svg){
         }
     </script>
 
+    <script src="./home-button.js"></script>
 </body>
 </html>
