@@ -10,7 +10,7 @@
     <link rel="apple-touch-icon" href="./icon-192.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, shrink-to-fit=no">
     <title>植物｜分類</title>
-    <meta name="app-version" content="1.0.4">
+    <meta name="app-version" content="1.0.15">
     <link rel="stylesheet" href="./styles.css">
     <style>
         /* 定義順時鐘擦除所需的角度變數 */
@@ -126,6 +126,51 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
 @media(max-height:660px) and (orientation:landscape){#nav-tabs-bar.site-header{height:46px;min-height:46px}}
 @media(max-width:710px){#nav-tabs-bar .brand-icon{font-size:22px}#nav-tabs-bar .brand b{font-size:14px}#nav-tabs-bar .classification-actions button{padding:7px 10px;min-height:33px;font-size:12px}}
 
+
+        /* v1.0.5 — 引導模式及畫布防越界 */
+        .concept-card-canvas{left:0;top:0;white-space:nowrap}
+        #card-pool .cursor-grab{touch-action:none}
+        #mode-picker{position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;background:#203d3277;backdrop-filter:blur(5px);padding:16px}
+        #mode-picker.hidden{display:none}
+        .mode-panel{width:min(580px,95vw);background:#fff;border:1px solid #d8e7df;border-radius:22px;padding:clamp(16px,3vw,30px);box-shadow:0 20px 60px #214d3538;text-align:center}
+        .mode-panel h2{font-size:23px;font-weight:850;color:#274f3b;margin-bottom:18px}
+        .mode-options{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+        .mode-option{display:flex;flex-direction:column;gap:7px;align-items:center;padding:18px 10px;border:1px solid #cfe2d8;border-radius:16px;background:#f0f8f4;color:#275a45;cursor:pointer}
+        .mode-option:hover{background:#e1f1e8}.mode-option b{font-size:19px}.mode-option small{font-size:13px;color:#647b71}
+        #mode-button{background:#e8f3ec;color:#296d5a;border:1px solid #cde4d8}
+        #guided-slot{position:absolute;z-index:36;display:flex;align-items:center;justify-content:center;border:2px dashed #438d72;border-radius:9px;background:#e7f5ed;color:#296d5a;font-size:23px;font-weight:850;cursor:pointer;touch-action:none;animation:slotIn .32s ease-out}
+        #guided-slot.hidden,#guided-prompt.hidden,#guided-bag.hidden{display:none}
+        #guided-bag{position:absolute;right:10px;bottom:10px;z-index:38;border:2px dashed #99b7aa;background:#f7fcf9;border-radius:14px;box-shadow:0 10px 24px rgba(41,109,90,.10);overflow:hidden}
+        #guided-bag-title{height:24px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#537a69;background:#edf6f1;border-bottom:1px dashed #cfe1d7;pointer-events:none}
+        #guided-slot.guide-synonym{z-index:55;background:#e7f5ed}
+        #guided-slot.guide-wrong{border-color:#dc6666;background:#fff0ef;color:#b64242;animation:specimenShake .32s ease}
+        #guided-prompt{position:absolute;left:50%;top:5px;transform:translateX(-50%);z-index:60;pointer-events:none;background:#fffef8e8;border:1px solid #d4e6db;border-radius:999px;padding:3px 12px;color:#296d5a;font-size:clamp(11px,1.25vw,14px);font-weight:800;white-space:nowrap}
+        /* v1.0.7：長引導句隨畫布寬度調整，保留原本單列高度。 */
+        #guided-prompt{max-width:calc(100% - 12px);font-size:clamp(9px,1.25vw,14px);line-height:1.3;text-align:center;white-space:normal;width:max-content}
+        #guided-slot.guide-wrong,#guided-slot.guide-equivalent{font-size:clamp(11px,1.5vw,15px)}
+        #guided-slot.guide-equivalent{border-color:#b68a36;background:#fff8e4;color:#886719}
+        .guide-enter{animation:slotIn .34s ease-out}.guided-locked{cursor:default!important}
+        .guide-draw{stroke-dasharray:1;stroke-dashoffset:1;animation:branchDraw 1s ease-in-out forwards}
+        @keyframes branchDraw{to{stroke-dashoffset:0}} @keyframes slotIn{from{opacity:0}to{opacity:1}}
+        #scope-guide{max-width:calc(100% - 12px);white-space:normal;line-height:1.35;padding:7px 12px;box-sizing:border-box}
+        #scope-guide > div{display:none}
+        #scope-guide{transition:none}
+        .snap-animate{transition:translate .4s ease-out,box-shadow .4s ease!important}
+        #scope-title{top:2px;left:5px;padding:2px 7px;line-height:1.2;pointer-events:none}
+        @media(max-width:850px){#sidebar:not(.specimen-expanded){width:clamp(142px,25vw,220px)!important}#card-pool{gap:5px}#card-pool .cursor-grab{font-size:clamp(10px,1.6vw,15px);letter-spacing:0}#nav-tabs-bar .brand small{display:none}}
+        @media(max-height:440px){.mode-panel{padding:14px}.mode-panel h2{margin-bottom:10px}.mode-option{padding:10px}#guided-prompt{top:2px;padding:1px 8px}}
+        /* v1.0.9：待選集合與引導語跟隨當前空格，原有外框不變。 */
+        #guided-bag{right:auto;bottom:auto;box-sizing:border-box;overflow:visible;pointer-events:none}
+        #guided-bag #guided-prompt{position:absolute;left:6px;right:6px;top:3px;transform:none;width:auto;max-width:none;display:flex;align-items:center;justify-content:center;box-sizing:border-box;white-space:normal;background:none;border:0;border-radius:0;padding:2px 3px;text-align:center;line-height:1.35;overflow-wrap:anywhere}
+        #guided-bag #guided-prompt.hidden{display:none}
+        /* Guided-only motion and prompt; original UI unchanged. */
+        #guided-bag {transition:left .6s ease-in-out,top .6s ease-in-out,width .6s ease-in-out,height .6s ease-in-out}
+        .guided-pool-card {transition:translate .6s ease-in-out,width .6s ease-in-out,height .6s ease-in-out}
+        #guided-bag #guided-prompt {white-space:pre-line;display:block;align-content:center;line-height:1.25;font-weight:850}
+        @media(prefers-reduced-motion:reduce){#guided-bag,.guided-pool-card{transition:none}}
+    
+        #guided-bag,.guided-pool-card{transition-duration:.8s!important}
+        .guided-flight{transition:translate .8s ease-in-out!important;z-index:65!important}
     </style>
 </head>
 <body class="bg-slate-50 h-[100dvh] w-screen overflow-hidden flex flex-col font-sans select-none overscroll-none text-slate-800" id="global-layout">
@@ -138,6 +183,7 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
     <header id="nav-tabs-bar" class="site-header">
         <div class="brand"><span class="brand-icon" aria-hidden="true">🌿</span><div><b>分類</b><small>植物｜互動學習</small></div></div>
         <div class="classification-actions">
+            <button id="mode-button" type="button" onclick="switchMode()">選擇模式</button>
             <button id="btn-check" type="button" onclick="checkAnswers()">檢查架構</button>
             <button type="button" class="reset-button" onclick="resetCanvas()">重設畫布</button>
         </div>
@@ -173,12 +219,20 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
             </button>
 
             <svg id="svg-layer" class="absolute inset-0 pointer-events-none w-full h-full"></svg>
+            <button id="guided-slot" class="hidden" type="button" aria-label="放置字卡" onclick="tapGuidedSlot()">?</button>
+            <div id="guided-bag" class="hidden" aria-label="待選字卡區"><div id="guided-prompt" class="hidden" aria-live="polite"></div></div>
             <div id="scope-box" class="absolute border-[3px] border-dashed rounded-2xl">
                 <div id="scope-title" class="absolute top-2.5 left-4 text-white text-xs font-extrabold px-3 py-1 rounded-full shadow-md whitespace-nowrap transition-colors duration-300">範圍</div>
             </div>
         </div>
     </main>
 
+    <div id="mode-picker" role="dialog" aria-modal="true" aria-label="選擇學習模式">
+        <div class="mode-panel"><h2>選擇學習模式</h2><div class="mode-options">
+            <button class="mode-option" onclick="chooseMode('free')"><span aria-hidden="true" style="font-size:30px">🧩</span><b>自由模式</b><small>自己排列、連線</small></button>
+            <button class="mode-option" onclick="chooseMode('guided')"><span aria-hidden="true" style="font-size:30px">🌱</span><b>引導模式</b><small>跟著分支，逐步填入字卡</small></button>
+        </div></div>
+    </div>
     <div id="feedback-modal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[200] flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-6 text-center shadow-xl border border-slate-100">
             <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl font-bold">✓</div>
@@ -204,8 +258,8 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
                 { name: "維管束植物", bg: "bg-blue-100 border-blue-400 text-blue-950" },
                 { name: "種子植物",   bg: "bg-blue-100 border-blue-400 text-blue-950" },
                 { name: "開花植物",   bg: "bg-blue-100 border-blue-400 text-blue-950" },
-                { name: "單子葉植物", bg: "bg-blue-100 border-blue-400 text-blue-950" },
-                { name: "雙子葉植物", bg: "bg-blue-100 border-blue-400 text-blue-950" }
+                { name: "單子葉植物", bg: "bg-emerald-100 border-emerald-400 text-emerald-950" },
+                { name: "雙子葉植物", bg: "bg-emerald-100 border-emerald-400 text-emerald-950" }
             ],
             synonymPairs: [ ["被子植物", "開花植物"] ],
             validRelations: [
@@ -255,8 +309,10 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
         const guideSequence = ['開花植物', '種子植物', '維管束植物', '植物界'];
         let guideIndex = 0;
 
+        const STANDARD_CARD = Object.freeze({w:125,h:46});
         const SNAP_OFFSET_X = 12;
         const SNAP_OFFSET_Y = 28;
+        const snapY = h => Math.min(SNAP_OFFSET_Y, Math.max(2, Math.round(h * 28 / 46)));
 
         function initGame() {
             // 每次進站先呈現可操作字卡；歷史完成紀錄不自動替學生解題。
@@ -269,11 +325,15 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
             isStageCleared = false;
             isTask2Active = false;
             guideIndex = 0;
+            learningMode = null; guidedStep = -1; guidedReady = false; guidedSelected = null; guidedPrimaryName = null; guidedSecondaryName = null;
             
             document.getElementById('svg-layer').innerHTML = '';
             hideScopeBox();
 
             document.getElementById('scope-guide').classList.add('hidden');
+            document.getElementById('mode-picker').classList.remove('hidden');
+            document.getElementById('mode-button').textContent='選擇模式';
+            document.getElementById('guided-bag').classList.add('hidden');
             document.getElementById('btn-start-task2').classList.add('hidden');
             document.getElementById('btn-check').classList.remove('hidden');
             document.getElementById('specimen-station').classList.add('hidden');
@@ -287,7 +347,7 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
                 const id = `card-${index}`;
                 const card = document.createElement('div');
                 card.id = id; card.dataset.name = obj.name;
-                const w = 125, h = 46;
+                const {w,h} = STANDARD_CARD;
                 card.className = `${obj.bg} border-2 rounded-lg shadow-sm text-base font-extrabold flex items-center justify-center shrink-0 cursor-grab tracking-wider`;
                 card.style.width = '100%'; card.style.height = `${h}px`;
                 card.innerText = obj.name;
@@ -298,6 +358,7 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
                 cardDataMap[id] = { inCanvas: false, name: obj.name, width: w, height: h, attachedTo: null, attachments: [], specimens: [] };
             });
             // 完成紀錄只作歷史紀錄，不自動呼叫 restoreCompletedTree()。
+            document.querySelectorAll('#card-pool [data-name]').forEach(el=>el.addEventListener('pointerdown', guidedPointerDown));
         }
 
         function restoreCompletedTree() {
@@ -334,7 +395,7 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
             flower.inCanvas = true; flower.attachedTo = angioId;
             angio.attachments.push(flowerId);
             flower.x = angio.x + SNAP_OFFSET_X;
-            flower.y = angio.y + SNAP_OFFSET_Y;
+            flower.y = angio.y + snapY(angio.height);
             flowerEl.classList.add('concept-card-canvas', 'card-snapped');
             flowerEl.style.width = flower.width + 'px';
             flowerEl.style.setProperty('--x', flower.x + 'px');
@@ -360,7 +421,9 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
         // 核心字卡拖曳聯動
         // ===================================
         function startDrag(e) {
-            if(isTask2Active) return; 
+            if(isTask2Active || (learningMode==='guided' && !isStageCleared)) return;
+            if(scopeMotionFrame){cancelAnimationFrame(scopeMotionFrame);scopeMotionFrame=0;}
+            if(e.type==='touchstart' && e.cancelable) e.preventDefault();
             e.stopPropagation();
             let card = e.currentTarget;
             let data = cardDataMap[card.id];
@@ -374,22 +437,22 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
             card.dataset.moved = "false";
             let startX = clientX, startY = clientY;
             let dragOffsetX, dragOffsetY;
+            const fromPool = !data.inCanvas;
+            let ghost = null;
             let isResisting = !!data.attachedTo;
             let attachBaseId = data.attachedTo;
             
-            hideScopeBox();
+            if (!data.inCanvas) hideScopeBox();
 
-            if (!data.inCanvas) {
-                const ph = document.createElement('div'); ph.id = `ph-${card.id}`; ph.className = 'pool-placeholder'; ph.style.height = `${data.height}px`;
-                card.parentNode.insertBefore(ph, card);
-                data.inCanvas = true; 
-                card.classList.remove('w-full', 'shrink-0'); card.style.width = `${data.width}px`; 
-                card.classList.add('concept-card-canvas');
-                document.getElementById('canvas').appendChild(card);
-                dragOffsetX = data.width / 2; dragOffsetY = data.height / 2;
-                data.x = clientX - canvasRect.left - dragOffsetX; data.y = clientY - canvasRect.top - dragOffsetY;
-                card.style.setProperty('--x', `${data.x}px`); card.style.setProperty('--y', `${data.y}px`);
-                card.dataset.moved = "true";
+            if (fromPool) {
+                // Keep the touch target in its original DOM until release (Safari).
+                const r=card.getBoundingClientRect();
+                dragOffsetX=clientX-r.left; dragOffsetY=clientY-r.top;
+                ghost=card.cloneNode(true); ghost.removeAttribute('id');
+                Object.assign(ghost.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',margin:'0',zIndex:'9999',pointerEvents:'none',translate:'none',transition:'none'});
+                ghost.classList.add('card-active'); document.body.appendChild(ghost);
+                card.style.opacity='0';
+                card.dataset.moved='true';
             } else {
                 dragOffsetX = clientX - (canvasRect.left + data.x);
                 dragOffsetY = clientY - (canvasRect.top + data.y);
@@ -402,6 +465,12 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
                 const mX = ev.touches ? ev.touches[0].clientX : ev.clientX;
                 const mY = ev.touches ? ev.touches[0].clientY : ev.clientY;
                 if (Math.hypot(mX - startX, mY - startY) > 5) card.dataset.moved = "true";
+
+                if (fromPool && ghost) {
+                    if(ev.cancelable) ev.preventDefault();
+                    ghost.style.left=(mX-dragOffsetX)+'px'; ghost.style.top=(mY-dragOffsetY)+'px';
+                    return;
+                }
 
                 if (isResisting) {
                     if (Math.hypot(mX - startX, mY - startY) > 45) {
@@ -416,18 +485,10 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
                 }
 
                 if (card.dataset.moved === "true") {
+                    finishScopeMotion();hideScopeBox();
                     data.x = ev.touches ? ev.touches[0].clientX - canvasRect.left - dragOffsetX : ev.clientX - canvasRect.left - dragOffsetX;
                     data.y = ev.touches ? ev.touches[0].clientY - canvasRect.top - dragOffsetY : ev.clientY - canvasRect.top - dragOffsetY;
-                    card.style.setProperty('--x', `${data.x}px`); card.style.setProperty('--y', `${data.y}px`);
-
-                    if (data.attachments) {
-                        data.attachments.forEach(attId => {
-                            let attData = cardDataMap[attId];
-                            attData.x = data.x + SNAP_OFFSET_X; attData.y = data.y + SNAP_OFFSET_Y;
-                            let attCard = document.getElementById(attId);
-                            if (attCard) { attCard.style.setProperty('--x', `${attData.x}px`); attCard.style.setProperty('--y', `${attData.y}px`); }
-                        });
-                    }
+                    setCardPosition(card.id,data.x,data.y);
                     updateAllLines();
                     if(isStageCleared) updateGuideUI(); // 拖曳時氣泡跟著走
                 }
@@ -435,15 +496,32 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
 
             function stopDrag(ev) {
                 card.classList.remove('card-active');
+                if (ev.type==='touchend' && !fromPool && card.dataset.moved !== 'true') {
+                    handleCardClick({currentTarget:card,stopPropagation(){}});
+                }
                 if (isResisting) {
                     document.removeEventListener('mousemove', doDrag); document.removeEventListener('mouseup', stopDrag);
-                    document.removeEventListener('touchmove', doDrag); document.removeEventListener('touchend', stopDrag);
+                    document.removeEventListener('touchmove', doDrag); document.removeEventListener('touchend', stopDrag); document.removeEventListener('touchcancel', stopDrag);
                     return;
                 }
 
                 const releaseX = ev.changedTouches ? ev.changedTouches[0].clientX : ev.clientX;
+                if (fromPool) {
+                    const releaseY=ev.changedTouches ? ev.changedTouches[0].clientY : ev.clientY;
+                    ghost?.remove(); ghost=null; card.style.opacity='';
+                    if(ev.type==='touchcancel' || releaseX<canvasRect.left || releaseX>canvasRect.right || releaseY<canvasRect.top || releaseY>canvasRect.bottom){
+                        card.dataset.moved='true';
+                        document.removeEventListener('mousemove',doDrag);document.removeEventListener('mouseup',stopDrag);
+                        document.removeEventListener('touchmove',doDrag);document.removeEventListener('touchend',stopDrag);document.removeEventListener('touchcancel',stopDrag);
+                        return;
+                    }
+                    const ph=document.createElement('div');ph.id=`ph-${card.id}`;ph.className='pool-placeholder';ph.style.height=`${data.height}px`;
+                    card.parentNode.insertBefore(ph,card); data.inCanvas=true;
+                    card.classList.remove('w-full','shrink-0');card.style.width=`${data.width}px`;card.classList.add('concept-card-canvas');canvasEl().appendChild(card);
+                    setCardPosition(card.id,releaseX-canvasRect.left-dragOffsetX,releaseY-canvasRect.top-dragOffsetY);
+                }
                 if (card.dataset.moved === "true") {
-                    if (releaseX < sidebarRect.right && !isTask2Active) {
+                    if (releaseX < sidebarRect.right && !isTask2Active && !isStageCleared) {
                         if (data.attachments) {
                             data.attachments.forEach(attId => { cardDataMap[attId].attachedTo = null; document.getElementById(attId).classList.remove('card-snapped'); });
                             data.attachments = [];
@@ -465,10 +543,11 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
                                     if (!pData.attachments) pData.attachments = [];
                                     pData.attachments.push(card.id);
                                     card.classList.add('snap-animate'); setTimeout(() => card.classList.remove('snap-animate'), 400);
-                                    data.x = pData.x + SNAP_OFFSET_X; data.y = pData.y + SNAP_OFFSET_Y;
+                                    data.x = pData.x + SNAP_OFFSET_X; data.y = pData.y + snapY(pData.height);
                                     card.style.setProperty('--x', `${data.x}px`); card.style.setProperty('--y', `${data.y}px`);
                                     card.style.zIndex = parseInt(document.getElementById(partnerId).style.zIndex || 30) + 1;
                                     card.classList.add('card-snapped');
+                                    setCardPosition(partnerId,pData.x,pData.y);
                                 }
                             }
                         }
@@ -479,15 +558,15 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
                 }
                 
                 document.removeEventListener('mousemove', doDrag); document.removeEventListener('mouseup', stopDrag);
-                document.removeEventListener('touchmove', doDrag); document.removeEventListener('touchend', stopDrag);
+                document.removeEventListener('touchmove', doDrag); document.removeEventListener('touchend', stopDrag); document.removeEventListener('touchcancel', stopDrag);
             }
             
             document.addEventListener('mousemove', doDrag); document.addEventListener('mouseup', stopDrag);
-            document.addEventListener('touchmove', doDrag, {passive:false}); document.addEventListener('touchend', stopDrag);
+            document.addEventListener('touchmove', doDrag, {passive:false}); document.addEventListener('touchend', stopDrag); document.addEventListener('touchcancel', stopDrag);
         }
 
         function handleCardClick(e) {
-            if (e.currentTarget.dataset.moved === "true" || isTask2Active) { e.stopPropagation(); return; }
+            if (e.currentTarget.dataset.moved === "true" || isTask2Active || (learningMode==='guided' && !isStageCleared)) { e.stopPropagation(); return; }
             e.stopPropagation(); 
             const id = e.currentTarget.id;
             if (!cardDataMap[id].inCanvas) return;
@@ -504,7 +583,7 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
                     // 點錯也能顯示該範圍，但引導不會前進
                     drawScopeForCard(id);
                 } else {
-                    hideScopeBox();
+                    finishScopeMotion();hideScopeBox();
                 }
                 return; 
             }
@@ -524,6 +603,7 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
         function updateGuideUI() {
             const guide = document.getElementById('scope-guide');
             
+            document.querySelectorAll('.card-pulse-glow').forEach(el=>{if(el.dataset.name!==guideSequence[guideIndex])el.classList.remove('card-pulse-glow')});
             if (guideIndex < guideSequence.length) {
                 const targetName = guideSequence[guideIndex];
                 const targetId = Object.keys(cardDataMap).find(id => cardDataMap[id].name === targetName);
@@ -537,9 +617,14 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
                     guide.classList.remove('hidden');
                     
                     // 定位至字卡右側
-                    guide.style.left = `${data.x + data.width + 25}px`;
-                    guide.style.top = `${data.y + (data.height / 2)}px`;
-                    guide.style.transform = 'translateY(-50%)'; 
+                    const canvas=document.getElementById('canvas'), W=canvas.clientWidth,H=canvas.clientHeight;
+                    const gw=guide.offsetWidth,gh=guide.offsetHeight;
+                    let x=data.x+data.width+12,y=data.y+(data.height-gh)/2;
+                    if(x+gw>W-6) x=data.x-gw-12;
+                    if(x<6){x=Math.max(6,Math.min(W-gw-6,data.x));y=data.y-gh-7;if(y<6)y=data.y+data.height+7;}
+                    guide.style.left=`${Math.max(6,Math.min(W-gw-6,x))}px`;
+                    guide.style.top=`${Math.max(4,Math.min(H-gh-4,y))}px`;
+                    guide.style.transform='none'; 
                 }
             } else {
                 guide.classList.add('hidden');
@@ -551,24 +636,66 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
         // 排版與自動置中 (無縫動態追蹤)
         // ===================================
         // 保留原版：範圍框擋住非目標字卡時，0.8 秒緩動輕推開（不要移除）
-        function bounceCardAway(id, targetX, targetY) {
-            let data = cardDataMap[id]; let startX = data.x, startY = data.y;
-            let el = document.getElementById(id); let startTime = performance.now();
-            let duration = 800; // ★ 放慢彈開動畫至 0.8 秒，視覺更清晰
-            function step(currentTime) {
-                let p = Math.min(1, (currentTime - startTime) / duration); let easeOut = 1 - Math.pow(1 - p, 3);
-                data.x = startX + (targetX - startX) * easeOut; data.y = startY + (targetY - startY) * easeOut;
-                el.style.setProperty('--x', `${data.x}px`); el.style.setProperty('--y', `${data.y}px`);
-                if (data.attachments) data.attachments.forEach(attId => {
-                    let attData = cardDataMap[attId], attEl = document.getElementById(attId);
-                    attData.x = data.x + SNAP_OFFSET_X; attData.y = data.y + SNAP_OFFSET_Y;
-                    attEl.style.setProperty('--x', `${attData.x}px`); attEl.style.setProperty('--y', `${attData.y}px`);
-                    updateAttachedSpecimens(attId);
-                });
-                updateAllLines(); updateAttachedSpecimens(id);
-                if (p < 1) requestAnimationFrame(step);
-            }
-            requestAnimationFrame(step);
+        // 所有字卡定位共用邊界約束；疊卡視為同一組。
+        const canvasEl=()=>document.getElementById('canvas');
+        const cardIdByName=name=>Object.keys(cardDataMap).find(id=>cardDataMap[id].name===name);
+        const clamp=(n,lo,hi)=>Math.max(lo,Math.min(Math.max(lo,hi),n));
+        function groupSize(id){
+            const d=cardDataMap[id];
+            return {w:Math.max(d.width,...d.attachments.map(a=>cardDataMap[a].width+SNAP_OFFSET_X)),h:Math.max(d.height,...d.attachments.map(a=>cardDataMap[a].height+snapY(d.height)))};
+        }
+        function rawPosition(id,x,y){const d=cardDataMap[id],el=document.getElementById(id);if(!d||!el)return;d.x=x;d.y=y;el.style.setProperty('--x',x+'px');el.style.setProperty('--y',y+'px');}
+        function setCardPosition(id,x,y){
+            const d=cardDataMap[id],size=groupSize(id), c=canvasEl();
+            x=clamp(x,4,c.clientWidth-size.w-4);y=clamp(y,4,c.clientHeight-size.h-4);
+            rawPosition(id,x,y);d.attachments.forEach(a=>rawPosition(a,x+SNAP_OFFSET_X,y+snapY(d.height)));
+        }
+        function fitFreeCards(){
+            const c=canvasEl();if(!c.clientWidth||!c.clientHeight)return;
+            Object.entries(cardDataMap).forEach(([id,d])=>{if(d.inCanvas&&!d.attachedTo)setCardPosition(id,d.x,d.y)});
+            updateAllLines();
+        }
+        let scopeMotionFrame=0,scopeMotionTargets=null;
+        function finishScopeMotion(){
+            if(scopeMotionFrame)cancelAnimationFrame(scopeMotionFrame);scopeMotionFrame=0;
+            if(scopeMotionTargets){Object.entries(scopeMotionTargets).forEach(([id,p])=>setCardPosition(id,p.x,p.y));scopeMotionTargets=null;updateAllLines();}
+        }
+        function animateScopeMoves(targets){
+            if(!Object.keys(targets).length)return;
+            const from=Object.fromEntries(Object.keys(targets).map(id=>[id,{x:cardDataMap[id].x,y:cardDataMap[id].y}]));
+            scopeMotionTargets=targets;const begin=performance.now();
+            function frame(now){const t=Math.min(1,(now-begin)/800), e=1-(1-t)**3;
+                Object.entries(targets).forEach(([id,p])=>setCardPosition(id,from[id].x+(p.x-from[id].x)*e,from[id].y+(p.y-from[id].y)*e));
+                updateAllLines();if(isStageCleared&&!isTask2Active)updateGuideUI();
+                if(t<1)scopeMotionFrame=requestAnimationFrame(frame);else{scopeMotionFrame=0;scopeMotionTargets=null;}
+            }scopeMotionFrame=requestAnimationFrame(frame);
+        }
+        // 同一個自適應階層排版用於引導模式，以及範圍框無法安全推開時的備援。
+        function treeGeometry(stacked=true){
+            if(learningMode==='guided'&&!isStageCleared)return guidedTreeGeometry();
+            const W=canvasEl().clientWidth,H=canvasEl().clientHeight, m=10;
+            const w=Math.max(48,Math.min(125,Math.floor((W-2*m-72)/5))),h=Math.max(24,Math.min(46,Math.floor((H-2*m-28-42)/5)));
+            const top=learningMode==='guided'&&!isStageCleared?30:10;
+            const extra=stacked?SNAP_OFFSET_Y:0;
+            const gap=Math.max(0,(H-top-10-5*h-extra)/4);
+            const x=i=>m+i*(W-2*m-w)/4;
+            const y=i=>top+i*(h+gap)+(i===4?extra:0);
+            const coords={'植物界':[x(1),y(0)],'蘚苔植物':[x(0),y(1)],'維管束植物':[x(2),y(1)],'蕨類植物':[x(1),y(2)],'種子植物':[x(3),y(2)],'裸子植物':[x(2),y(3)],'被子植物':[x(3),y(3)],'開花植物':stacked?[x(3)+SNAP_OFFSET_X,y(3)+SNAP_OFFSET_Y]:[x(4),y(3)],'單子葉植物':[x(3),y(4)],'雙子葉植物':[x(4),y(4)]};
+            return {w,h,gap,coords,padX:Math.max(3,Math.min(16,((W-2*m-w)/4-w)/2)),padTop:Math.max(3,Math.min(28,gap-3)),padBottom:Math.max(3,Math.min(16,gap-3))};
+        }
+        function applyCardTypography(el,w,h){
+            // Same typeface, weight, spacing and proportions as a free-mode card.
+            const scale=Math.min(1,w/STANDARD_CARD.w,h/STANDARD_CARD.h);
+            el.style.fontSize=scale===1?'':Math.max(9,16*scale)+'px';
+            el.style.letterSpacing='';
+        }
+        function sizeCard(id,g){const d=cardDataMap[id],el=document.getElementById(id);d.width=g.w;d.height=g.h;el.style.width=g.w+'px';el.style.height=g.h+'px';if(learningMode==='guided')applyCardTypography(el,g.w,g.h);else{el.style.fontSize=Math.min(16,Math.max(9,g.w/5.7))+'px';el.style.letterSpacing='0';}}
+        function layoutTree(){
+            const a=cardIdByName('被子植物'),f=cardIdByName('開花植物');
+            const stacked=!!(cardDataMap[a].attachedTo||cardDataMap[f].attachedTo),g=treeGeometry(stacked);
+            Object.entries(cardDataMap).forEach(([id,d])=>{if(d.inCanvas)sizeCard(id,g)});
+            Object.entries(cardDataMap).forEach(([id,d])=>{if(!d.inCanvas||d.attachedTo)return;const pos=g.coords[(stacked||(learningMode==='guided'&&!isStageCleared&&guidedPrimaryName==='開花植物'))&&d.name==='開花植物'?'被子植物':d.name];setCardPosition(id,...pos)});
+            updateAllLines();return g;
         }
 
         // v1.0.4：第二階段使用可縮放的「固定階層樹」，而非將五組字卡分成兩排硬拼。
@@ -625,7 +752,7 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
                 const otherId=baseId===angioId ? flowerId:angioId;
                 const anchor=destinations[angioId];
                 destinations[baseId]={...anchor};
-                destinations[otherId]={x:Math.min(W-cardW-pad,anchor.x+SNAP_OFFSET_X),y:anchor.y+SNAP_OFFSET_Y};
+                destinations[otherId]={x:Math.min(W-cardW-pad,anchor.x+SNAP_OFFSET_X),y:anchor.y+snapY(cardH)};
                 cardDataMap[otherId].width=cardW; cardDataMap[otherId].height=cardH;
                 document.getElementById(otherId).style.width=`${cardW}px`;
                 document.getElementById(otherId).style.height=`${cardH}px`;
@@ -652,73 +779,46 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
             canvas.classList.add('stage2-layout');
         }
 
+        let activeScopeId=null;
+        function scopeBounds(names,pad={padX:24,padTop:44,padBottom:24}){
+            const ds=Object.values(cardDataMap).filter(d=>d.inCanvas&&names.includes(d.name));if(!ds.length)return null;
+            const W=canvasEl().clientWidth,H=canvasEl().clientHeight;
+            return {l:Math.max(1,Math.min(...ds.map(d=>d.x))-pad.padX),t:Math.max(1,Math.min(...ds.map(d=>d.y))-pad.padTop),r:Math.min(W-1,Math.max(...ds.map(d=>d.x+d.width))+pad.padX),b:Math.min(H-1,Math.max(...ds.map(d=>d.y+d.height))+pad.padBottom)};
+        }
+        const overlaps=(a,b,g=0)=>a.l<b.r+g&&a.r>b.l-g&&a.t<b.b+g&&a.b>b.t-g;
+        function planScopeMoves(names,box){
+            const W=canvasEl().clientWidth,H=canvasEl().clientHeight,targets={},occupied=[];
+            const outside=Object.keys(cardDataMap).filter(id=>{const d=cardDataMap[id];return d.inCanvas&&!d.attachedTo&&!names.includes(d.name)});
+            const rect=(x,y,w,h)=>({l:x,t:y,r:x+w,b:y+h});
+            for(const id of outside){
+                const d=cardDataMap[id],{w,h}=groupSize(id),current=rect(d.x,d.y,w,h);
+                if(!overlaps(current,box,3)&&!occupied.some(r=>overlaps(current,r,4))){occupied.push(current);continue;}
+                const xs=new Set([4,W-w-4,box.l-w-8,box.r+8,d.x]),ys=new Set([4,H-h-4,box.t-h-8,box.b+8,d.y]);
+                for(let x=4;x<=W-w-4;x+=Math.max(12,w/3))xs.add(x);
+                for(let y=4;y<=H-h-4;y+=Math.max(10,h/2))ys.add(y);
+                occupied.forEach(r=>{xs.add(r.l-w-6);xs.add(r.r+6);ys.add(r.t-h-6);ys.add(r.b+6)});
+                let best=null;
+                for(const x of xs)for(const y of ys){if(x<4||y<4||x+w>W-4||y+h>H-4)continue;const r=rect(x,y,w,h);if(overlaps(r,box,4)||occupied.some(o=>overlaps(r,o,4)))continue;const dist=Math.hypot(x-d.x,y-d.y);if(!best||dist<best.dist)best={x,y,dist,r};}
+                if(!best)return null;targets[id]={x:best.x,y:best.y};occupied.push(best.r);
+            }return targets;
+        }
         function drawScopeForCard(cardId) {
-            const cardName = cardDataMap[cardId].name;
-            const scopeData = unitData.scopeMap[cardName];
-            if (!scopeData) return;
-
-            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-            let hasNodes = false;
-
-            scopeData.nodes.forEach(childName => {
-                const childId = Object.keys(cardDataMap).find(k => cardDataMap[k].name === childName);
-                if (childId && cardDataMap[childId].inCanvas) {
-                    const data = cardDataMap[childId];
-                    minX = Math.min(minX, data.x); minY = Math.min(minY, data.y);
-                    maxX = Math.max(maxX, data.x + data.width); maxY = Math.max(maxY, data.y + data.height);
-                    hasNodes = true;
-                }
-            });
-
-            if (hasNodes) {
-                const paddingX = 24; const paddingTop = 44; const paddingBottom = 24;
-                const boxLeft = minX - paddingX; const boxTop = minY - paddingTop;
-                const boxRight = maxX + paddingX; const boxBottom = maxY + paddingBottom;
-                const boxWidth = boxRight - boxLeft; const boxHeight = boxBottom - boxTop;
-
-                const scopeBox = document.getElementById('scope-box');
-                const scopeTitle = document.getElementById('scope-title');
-
-                scopeBox.style.borderColor = scopeData.border;
-                scopeBox.style.backgroundColor = scopeData.bg;
-                scopeTitle.style.backgroundColor = scopeData.border;
-
-                scopeBox.style.left = `${boxLeft}px`; scopeBox.style.top = `${boxTop}px`;
-                scopeBox.style.width = `${boxWidth}px`; scopeBox.style.height = `${boxHeight}px`;
-                scopeTitle.innerText = `${cardName} 包含範圍`;
-
-                scopeBox.classList.remove('wipe-in'); void scopeBox.offsetWidth; scopeBox.classList.add('wipe-in');
-
-                Object.keys(cardDataMap).forEach(id => {
-                    let el = document.getElementById(id);
-                    if (!el || !cardDataMap[id].inCanvas) return;
-                    if (scopeData.nodes.includes(cardDataMap[id].name)) {
-                        el.classList.add('card-in-scope');
-                    } else {
-                        el.classList.remove('card-in-scope');
-                        el.style.zIndex = '30';
-                    }
-                });
-
-                Object.keys(cardDataMap).forEach(id => {
-                    let data = cardDataMap[id];
-                    if (data.inCanvas && !data.attachedTo && !scopeData.nodes.includes(data.name)) {
-                        let cL = data.x, cR = data.x + data.width, cT = data.y, cB = data.y + data.height;
-                        if (cL < boxRight && cR > boxLeft && cT < boxBottom && cB > boxTop) {
-                            let options = [
-                                { dir: 'left', dist: cR - boxLeft, targetX: boxLeft - data.width - 20, targetY: data.y },
-                                { dir: 'right', dist: boxRight - cL, targetX: boxRight + 20, targetY: data.y },
-                                { dir: 'top', dist: cB - boxTop, targetX: data.x, targetY: boxTop - data.height - 20 },
-                                { dir: 'bottom', dist: boxBottom - cT, targetX: data.x, targetY: boxBottom + 20 }
-                            ].sort((a, b) => a.dist - b.dist);
-                            bounceCardAway(id, options[0].targetX < 10 ? boxRight + 20 : options[0].targetX, options[0].targetY);
-                        }
-                    }
-                });
-            }
+            finishScopeMotion();fitFreeCards();
+            const cardName=cardDataMap[cardId].name,scopeData=unitData.scopeMap[cardName];if(!scopeData)return;
+            activeScopeId=cardId;
+            let box=scopeBounds(scopeData.nodes), moves=planScopeMoves(scopeData.nodes,box);
+            // 當學生原本排得太滿，先整理成不重疊的階層樹，再依剩餘空間推開。
+            if(moves===null){const g=layoutTree();box=scopeBounds(scopeData.nodes,g);moves=planScopeMoves(scopeData.nodes,box)||{};}
+            const scopeBox=document.getElementById('scope-box'),title=document.getElementById('scope-title');
+            Object.assign(scopeBox.style,{borderColor:scopeData.border,backgroundColor:scopeData.bg,left:box.l+'px',top:box.t+'px',width:(box.r-box.l)+'px',height:(box.b-box.t)+'px'});
+            title.style.backgroundColor=scopeData.border;title.innerText=cardName+' 包含範圍';
+            scopeBox.classList.remove('wipe-in');void scopeBox.offsetWidth;scopeBox.classList.add('wipe-in');
+            Object.entries(cardDataMap).forEach(([id,d])=>{if(!d.inCanvas)return;const el=document.getElementById(id);el.classList.toggle('card-in-scope',scopeData.nodes.includes(d.name));el.style.zIndex=d.attachedTo?'32':'30';});
+            animateScopeMoves(moves);
         }
 
         function hideScopeBox() {
+            activeScopeId=null;
             document.getElementById('scope-box').classList.remove('wipe-in');
             Object.keys(cardDataMap).forEach(id => {
                 let el = document.getElementById(id);
@@ -757,6 +857,7 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
                 line.setAttribute('stroke', edge.status === 'green' ? '#10b981' : (edge.status === 'red' ? '#ef4444' : '#94a3b8'));
                 line.setAttribute('stroke-width', '4'); svg.appendChild(line);
             });
+            appendGuidedPendingLine(svg);
         }
 
         // 將「開花植物／被子植物」視為同一個分類概念，
@@ -820,7 +921,7 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
                 document.querySelectorAll('.card-selected').forEach(el => el.classList.remove('card-selected'));
                 document.getElementById('feedback-modal').classList.remove('hidden');
                 document.getElementById('btn-check').classList.add('hidden');
-                localStorage.setItem('stage1_completed', 'true');
+                try{localStorage.setItem('stage1_completed','true')}catch(e){}
                 return;
             }
             const reminders = [];
@@ -843,9 +944,11 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
         // 第二階段：圖片拖曳配對 (任務二)
         // ===================================
         function startTask2() {
+            finishScopeMotion();
             isTask2Active = true;
             document.getElementById('btn-start-task2').classList.add('hidden');
             document.getElementById('scope-guide').classList.add('hidden');
+            document.getElementById('guided-bag').classList.add('hidden');
             hideScopeBox();
 
             // 側邊欄展開
@@ -1055,19 +1158,200 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
             });
         }
 
+
+// 引導模式 v1.0.7：保留原版大版面，改成「從候選字卡袋中挑出目前最大的上位概念」。
+let learningMode=null,guidedStep=-1,guidedReady=false,guidedSelected=null,guidedTimer=0,guidedFeedbackTimer=0,guidedPrimaryName=null,guidedSecondaryName=null;
+const guidedStepCount=5;
+function currentGuidedStep(){
+    if(guidedStep===0) return {parent:'植物界',given:'蘚苔植物',accepted:['維管束植物'],slotAt:'維管束植物',prompt:'右邊多了什麼構造？\n哪個名稱能概括它們？',focus:['植物界','蘚苔植物','維管束植物','蕨類植物','種子植物','裸子植物','被子植物','開花植物','單子葉植物','雙子葉植物']};
+    if(guidedStep===1) return {parent:'維管束植物',given:'蕨類植物',accepted:['種子植物'],slotAt:'種子植物',prompt:'右邊多了什麼構造？\n哪個名稱能概括它們？',focus:['維管束植物','蕨類植物','種子植物','裸子植物','被子植物','開花植物','單子葉植物','雙子葉植物']};
+    if(guidedStep===2) return {parent:'種子植物',given:'裸子植物',accepted:['被子植物','開花植物'],slotAt:'被子植物',prompt:'右邊的種子有何不同？\n哪個名稱能概括它們？',focus:['種子植物','裸子植物','被子植物','開花植物','單子葉植物','雙子葉植物']};
+    if(guidedStep===3) return {parent:guidedPrimaryName,synonym:true,accepted:[guidedSecondaryName],slotAt:'開花植物',prompt:`哪個名稱代表同一群植物？`,focus:[guidedPrimaryName,guidedSecondaryName,'單子葉植物','雙子葉植物']};
+    if(guidedStep===4) return {parent:guidedPrimaryName,given:'單子葉植物',accepted:['雙子葉植物'],slotAt:'雙子葉植物',prompt:`依子葉數，還能分成哪一類？`,focus:[guidedPrimaryName,guidedSecondaryName,'單子葉植物','雙子葉植物']};
+    return null;
+}
+function chooseMode(mode){
+    if(learningMode)return;learningMode=mode;document.getElementById('mode-picker').classList.add('hidden');
+    document.getElementById('mode-button').textContent=mode==='guided'?'引導模式 ▾':'自由模式 ▾';
+    if(mode==='guided'){
+        document.getElementById('btn-check').classList.add('hidden');
+        document.getElementById('guided-bag').classList.remove('hidden');
+        moveRemainingCardsToGuidedBag();
+        guidedPlace('植物界');layoutGuidedBag();guidedTimer=setTimeout(()=>advanceGuided(),320);
+    }
+}
+function switchMode(){if(!learningMode)return;if(confirm('切換模式會重新開始，確定要切換？'))location.reload();}
+function guidedCardMetrics(){
+    const W=canvasEl().clientWidth,H=canvasEl().clientHeight;
+    const head=H<400?46:56,pad=8,gap=6,top=H>=520?36:10;
+    const stages=[{depth:1,rows:4},{depth:2,rows:3},{depth:3,rows:2},{depth:3,rows:2,syn:true},{depth:4,rows:1,syn:true}];
+    const w=Math.max(48,Math.min(STANDARD_CARD.w,Math.floor((W-44)/5)));
+    let h=STANDARD_CARD.h;
+    while(h>18 && stages.some(q=>top+(q.depth+1)*h+q.depth*5+(q.syn?snapY(h):0)+8+head+2*pad+q.rows*h+(q.rows-1)*gap+8>H))h--;
+    return {w,h,head,pad,gap,top,stages};
+}
+function guidedBagMetrics(){
+    const c=guidedCardMetrics(),w=2*c.w+2*c.pad+c.gap+4;
+    const height=rows=>c.head+2*c.pad+rows*c.h+Math.max(0,rows-1)*c.gap;
+    return {w,head:c.head,gap:c.gap,pad:c.pad,cardH:c.h,cardW:c.w,height};
+}
+function guidedTreeGeometry(){
+    const W=canvasEl().clientWidth,H=canvasEl().clientHeight,m=8,b=guidedBagMetrics(),c=guidedCardMetrics();
+    const {w,h,top}=c,extra=snapY(h),bagGap=8;
+    const gap=Math.max(0,Math.min((H-top-10-5*h-extra)/4,...c.stages.map(q=>(H-8-top-(q.depth+1)*h-(q.syn?extra:0)-bagGap-b.height(q.rows))/q.depth)));
+    const x=i=>m+i*(W-2*m-w)/4;
+    const y=i=>top+i*(h+gap)+(i===4?extra:0);
+    return {w,h,gap,coords:{'植物界':[x(1),y(0)],'蘚苔植物':[x(0),y(1)],'維管束植物':[x(2),y(1)],'蕨類植物':[x(1),y(2)],'種子植物':[x(3),y(2)],'裸子植物':[x(2),y(3)],'被子植物':[x(3),y(3)],'開花植物':[x(3)+SNAP_OFFSET_X,y(3)+extra],'單子葉植物':[x(3),y(4)],'雙子葉植物':[x(4),y(4)]},padX:3,padTop:3,padBottom:3};
+}
+function guidedBagRect(){
+    const c=canvasEl(),b=guidedBagMetrics(),g=guidedTreeGeometry();
+    const step=currentGuidedStep(),pos=step?guidedSlotPosition(step,g):g.coords['維管束植物'];
+    const count=Object.values(cardDataMap).filter(d=>!d.inCanvas).length;
+    const rows=Math.ceil(count/2),h=b.height(rows);
+    return {...b,x:clamp(pos[0]+g.w/2-b.w/2,8,c.clientWidth-b.w-8),y:clamp(pos[1]+g.h+8,4,c.clientHeight-h-8),h};
+}
+function moveRemainingCardsToGuidedBag(){
+    const c=canvasEl();
+    Object.entries(cardDataMap).forEach(([id,d])=>{
+        if(d.inCanvas||d.name==='植物界') return;
+        const el=document.getElementById(id);
+        el.classList.remove('w-full','shrink-0','card-selected','guided-locked','card-snapped','card-pulse-glow','card-in-scope');
+        el.classList.add('concept-card-canvas');
+        c.appendChild(el);
+    });
+    layoutGuidedBag();
+}
+function layoutGuidedBag(){
+    const bag=document.getElementById('guided-bag');
+    if(learningMode!=='guided'||isStageCleared){bag.classList.add('hidden');return;}
+    const rect=guidedBagRect();
+    Object.assign(bag.style,{left:rect.x+'px',top:rect.y+'px',width:rect.w+'px',height:rect.h+'px'});
+    const ids=Object.keys(cardDataMap).filter(id=>!cardDataMap[id].inCanvas);
+    bag.classList.toggle('hidden',guidedStep<0);
+    const prompt=document.getElementById('guided-prompt');
+    prompt.style.height=(rect.head-5)+'px';
+    prompt.style.fontSize=Math.min(19,Math.max(12,rect.w/14))+'px';
+    const {cardW:w,cardH:h,gap,pad,head}=rect;
+    const gridW=2*w+gap,gridX=rect.x+(rect.w-gridW)/2;
+    ids.forEach((id,idx)=>{
+        const d=cardDataMap[id],el=document.getElementById(id),col=idx%2,row=Math.floor(idx/2);
+        sizeCard(id,{w,h});
+        const single=idx===ids.length-1&&ids.length%2===1;
+        rawPosition(id,single?rect.x+(rect.w-w)/2:gridX+col*(w+gap),rect.y+head+pad+row*(h+gap));
+        el.classList.add('guided-pool-card');el.style.zIndex='39';el.style.visibility=guidedStep<0?'hidden':'';
+    });
+}
+function guidedSlotPosition(step,g){
+    if(step?.synonym&&guidedPrimaryName){const d=cardDataMap[cardIdByName(guidedPrimaryName)];return [d.x+SNAP_OFFSET_X,d.y+snapY(d.height)];}
+    return g.coords[step?.slotAt||step?.accepted?.[0]];
+}
+function guidedPlace(name,positionName=name,reflow=true){
+    const id=cardIdByName(name),d=cardDataMap[id],el=document.getElementById(id),g=treeGeometry(true),pos=positionName==='__synonym__'&&guidedPrimaryName?[cardDataMap[cardIdByName(guidedPrimaryName)].x+SNAP_OFFSET_X,cardDataMap[cardIdByName(guidedPrimaryName)].y+snapY(g.h)]:(g.coords[positionName]||g.coords[name]);
+    d.inCanvas=true;sizeCard(id,g);el.classList.remove('shrink-0','card-selected','guided-pool-card');el.classList.add('concept-card-canvas','guided-locked','guide-enter');canvasEl().appendChild(el);
+    el.style.zIndex='30';el.style.visibility='';rawPosition(id,...pos);setTimeout(()=>el.classList.remove('guide-enter'),380);if(reflow)layoutGuidedBag();
+    return id;
+}
+function guidedConnect(parent,child){connections.push({id:'guided-'+connections.length,fromId:cardIdByName(parent),toId:cardIdByName(child),status:'green'});}
+function clearGuidedSelected(){if(guidedSelected)document.getElementById(guidedSelected)?.classList.remove('card-selected');guidedSelected=null;}
+function drawGuidedFocusBox(step){
+    // 候選字卡袋本身即為思考範圍；不要覆蓋原有樹狀圖。
+    hideScopeBox();
+}
+function renderGuidedSlot(animate=false){
+    const step=currentGuidedStep();if(!step)return;
+    const g=treeGeometry(true),slot=document.getElementById('guided-slot'),pos=guidedSlotPosition(step,g);
+    Object.assign(slot.style,{left:pos[0]+'px',top:pos[1]+'px',width:g.w+'px',height:g.h+'px'});
+    slot.classList.toggle('guide-synonym',!!step.synonym);slot.classList.remove('hidden','guide-wrong','guide-equivalent');slot.textContent='?';
+    const promptEl=document.getElementById('guided-prompt');promptEl.textContent=step.prompt;promptEl.classList.remove('hidden');
+    drawGuidedFocusBox(step);updateAllLines();
+    if(animate){const svg=document.getElementById('svg-layer');if(!step.synonym)[...svg.children].slice(-2).forEach(line=>{line.setAttribute('pathLength','1');line.classList.add('guide-draw')});}
+}
+const guidePause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+let guidedReveal=false;
+async function advanceGuided(){
+    clearGuidedSelected();guidedReady=false;guidedStep++;
+    const slot=document.getElementById('guided-slot'),prompt=document.getElementById('guided-prompt'),bag=document.getElementById('guided-bag');
+    slot.classList.add('hidden');prompt.classList.add('hidden');
+    if(guidedStep>=guidedStepCount){bag.classList.add('hidden');document.querySelectorAll('.guided-locked').forEach(el=>el.classList.remove('guided-locked'));checkAnswers();layoutTree();return;}
+    const step=currentGuidedStep();
+    // Move the remaining set once, retaining the given card until its reveal.
+    layoutGuidedBag();await guidePause(850);
+    if(step.given&&!cardDataMap[cardIdByName(step.given)].inCanvas){
+        guidedReveal=true;updateAllLines();
+        document.querySelectorAll('#svg-layer .guided-reveal-line').forEach(line=>{line.setAttribute('pathLength','1');line.classList.add('guide-draw')});
+        await guidePause(1050);
+        const id=cardIdByName(step.given),el=document.getElementById(id),g=treeGeometry(true);
+        el.classList.add('guided-flight');el.style.zIndex='65';
+        rawPosition(id,...g.coords[step.given]);await guidePause(850);
+        el.classList.remove('guided-flight');guidedPlace(step.given,step.given,false);guidedConnect(step.parent,step.given);guidedReveal=false;
+        layoutGuidedBag();await guidePause(800);
+    }
+    renderGuidedSlot(false);guidedReady=true;
+}
+function submitGuided(id){
+    const step=currentGuidedStep();
+    if(!guidedReady||!step||cardDataMap[id]?.inCanvas)return;
+    const selectedName=cardDataMap[id].name,slot=document.getElementById('guided-slot');clearGuidedSelected();
+    if(!step.accepted.includes(selectedName)){
+        const prompt=document.getElementById('guided-prompt');
+        slot.classList.remove('guide-wrong','guide-equivalent');void slot.offsetWidth;slot.classList.add('guide-wrong');slot.textContent='再想想';prompt.textContent=step.prompt;
+        const stepAt=guidedStep;clearTimeout(guidedFeedbackTimer);guidedFeedbackTimer=setTimeout(()=>{if(guidedReady&&guidedStep===stepAt){slot.classList.remove('guide-wrong');slot.textContent='?';prompt.textContent=step.prompt;}},900);
+        return;
+    }
+    clearTimeout(guidedFeedbackTimer);guidedReady=false;slot.classList.add('hidden');
+    if(guidedStep===2){guidedPrimaryName=selectedName;guidedSecondaryName=selectedName==='被子植物'?'開花植物':'被子植物';}
+    if(step.synonym){
+        guidedPlace(selectedName,'__synonym__',false);
+        const base=cardIdByName(guidedPrimaryName),syn=cardIdByName(selectedName);
+        cardDataMap[syn].attachedTo=base;cardDataMap[base].attachments.push(syn);
+        const el=document.getElementById(syn);el.classList.add('card-snapped');el.style.zIndex='32';setCardPosition(base,cardDataMap[base].x,cardDataMap[base].y);
+    }else{
+        const slotName=guidedStep===2?'被子植物':(step.slotAt||selectedName);
+        guidedPlace(selectedName,slotName,false);guidedConnect(step.parent,selectedName);
+    }
+    updateAllLines();drawGuidedFocusBox(step);document.getElementById('guided-prompt').textContent='✓ 正確';guidedTimer=setTimeout(advanceGuided,350);
+}
+function tapGuidedSlot(){if(guidedSelected)submitGuided(guidedSelected)}
+function guidedPointerDown(e){
+    if(learningMode!=='guided'||isStageCleared||!guidedReady||cardDataMap[e.currentTarget.id].inCanvas)return;
+    if(e.button!==0&&e.pointerType==='mouse')return;
+    e.preventDefault();e.stopPropagation();const el=e.currentTarget,id=el.id,sx=e.clientX,sy=e.clientY;
+    let ghost=null,moved=false;el.setPointerCapture(e.pointerId);
+    function move(ev){if(ev.pointerId!==e.pointerId)return;if(!moved&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<6)return;
+        if(!ghost){moved=true;clearGuidedSelected();ghost=el.cloneNode(true);ghost.removeAttribute('id');ghost.classList.remove('concept-card-canvas','card-selected');ghost.style.translate='none';Object.assign(ghost.style,{position:'fixed',zIndex:'999',width:el.offsetWidth+'px',height:el.offsetHeight+'px',pointerEvents:'none',margin:'0',opacity:'.95'});document.body.appendChild(ghost);el.style.opacity='.35';}
+        ghost.style.left=(ev.clientX-ghost.offsetWidth/2)+'px';ghost.style.top=(ev.clientY-ghost.offsetHeight/2)+'px';
+    }
+    function end(ev){if(ev.pointerId!==e.pointerId)return;el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',end);el.removeEventListener('pointercancel',end);if(el.hasPointerCapture(ev.pointerId))el.releasePointerCapture(ev.pointerId);if(ghost)ghost.remove();el.style.opacity='';if(ev.type==='pointercancel')return;
+        if(moved){const r=document.getElementById('guided-slot').getBoundingClientRect();if(ev.clientX>=r.left-12&&ev.clientX<=r.right+12&&ev.clientY>=r.top-12&&ev.clientY<=r.bottom+12)submitGuided(id);}
+        else{clearGuidedSelected();guidedSelected=id;el.classList.add('card-selected');}
+    }
+    el.addEventListener('pointermove',move);el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+}
+function appendGuidedPendingLine(svg){
+    if(learningMode!=='guided'||isStageCleared||guidedStep<0||guidedStep>=guidedStepCount||(!guidedReveal&&document.getElementById('guided-slot').classList.contains('hidden')))return;
+    const step=currentGuidedStep();if(!step||step.synonym)return;const g=treeGeometry(true),p=cardDataMap[cardIdByName(step.parent)];
+    const add=(pos,color)=>{const line=document.createElementNS('http://www.w3.org/2000/svg','line');line.setAttribute('x1',p.x+p.width/2);line.setAttribute('y1',p.y+p.height/2);line.setAttribute('x2',pos[0]+g.w/2);line.setAttribute('y2',pos[1]+g.h/2);line.setAttribute('stroke',color);line.setAttribute('stroke-width','4');line.classList.add('guided-reveal-line');svg.appendChild(line);};
+    if(guidedReveal&&step.given)add(g.coords[step.given],'#10b981');
+    add(guidedSlotPosition(step,g),'#94a3b8');
+}
+
+
         function resetCanvas() { 
             if(confirm("確定要重設所有進度？")) {
-                localStorage.removeItem('stage1_completed');
+                try{localStorage.removeItem('stage1_completed')}catch(e){}
                 location.reload(); 
             }
         }
-        document.getElementById('canvas').addEventListener('click', () => { if(!isTask2Active) hideScopeBox(); });
+        document.getElementById('canvas').addEventListener('click', e => { if(!isTask2Active && e.target===canvasEl()) hideScopeBox(); });
         // 裝置旋轉或視窗調整後重新套用階層布局，不會打亂配對答案。
         let stage2ResizeTimer;
         window.addEventListener('resize', () => {
-            if (!isTask2Active) return;
             clearTimeout(stage2ResizeTimer);
-            stage2ResizeTimer = setTimeout(() => alignCardsForSpecimens(false), 150);
+            stage2ResizeTimer = setTimeout(()=>{
+                if(isTask2Active){alignCardsForSpecimens(false);return;}
+                if(learningMode==='guided'&&!isStageCleared){layoutTree();layoutGuidedBag();if(guidedStep>=0&&!document.getElementById('guided-slot').classList.contains('hidden'))renderGuidedSlot();return;}
+                finishScopeMotion();fitFreeCards();if(isStageCleared){if(activeScopeId)drawScopeForCard(activeScopeId);updateGuideUI();}
+            },150);
         });
         window.onload = initGame;
         if ('serviceWorker' in navigator && location.protocol !== 'file:') {
@@ -1077,6 +1361,5 @@ body#global-layout{background:radial-gradient(ellipse 53% 57% at 10% 16%,#e3f5fb
         }
     </script>
 
-<script src="./home-button.js"></script>
 </body>
 </html>
